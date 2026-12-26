@@ -1,0 +1,23 @@
+# Node
+node_modules/
+
+# Cloudflare / wrangler (contém dados da sua conta — NÃO publicar)
+.wrangler/
+cloudflare/.wrangler/
+
+# App compilado (gere com GERAR-APP.ps1; não versionar binário)
+*.exe
+cloudflare/public/baixar/
+
+# Segredos da máquina (gerados em cada PC)
+computador.txt
+senha-fixa.txt
+*.secret
+
+# Cópias locais do seu site (backup pessoal, fora do projeto)
+copia-do-site/
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store

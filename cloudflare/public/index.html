@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viral X Remoto</title>
+<link rel="icon" href="https://oplanoviralx.com/logo-viralx.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
+<style>
+  :root { color-scheme: dark; --bg: #02100a; --panel: #0a1d15; --teal: #34d399; --gold: #f5c451; --muted: #b3c3ba; --line: #23392b; --text: #f4f8f5; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.5 Figtree, "Segoe UI", system-ui, sans-serif; }
+  input, select, button { font: inherit; color: inherit; }
+  button, select { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  #home { min-height: 100%; background: radial-gradient(900px 500px at 85% -10%, rgba(245,196,81,.14), transparent 70%), radial-gradient(800px 600px at 0% 100%, rgba(52,211,153,.12), transparent 70%); }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px max(24px, calc((100% - 1040px) / 2)); border-bottom: 1px solid var(--line); }
+  header img { width: 54px; height: 54px; border-radius: 50%; }
+  header strong { font-size: 17px; }
+  header span { display: block; font-size: 13px; color: var(--muted); }
+  .wrap { max-width: 1088px; margin: 0 auto; padding: 48px 24px; }
+  h1 { font-size: clamp(30px, 4.5vw, 46px); line-height: 1.12; font-weight: 800; max-width: 17ch; }
+  h1 em { font-style: normal; color: var(--gold); }
+  .lead { color: var(--muted); margin: 14px 0 34px; max-width: 56ch; }
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 26px; }
+  h2 { font-size: 19px; margin-bottom: 16px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; }
+  .card input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  #id { font-size: 30px; font-weight: 800; letter-spacing: 2px; color: var(--teal); }
+  .primary { width: 100%; margin-top: 22px; background: var(--gold); color: #1b1402; font-weight: 800; border: 0; border-radius: 14px; padding: 14px; }
+  .primary:hover { filter: brightness(1.08); }
+  .primary:disabled { opacity: .55; cursor: wait; }
+  .second { width: 100%; background: transparent; border: 1px solid var(--teal); color: var(--teal); font-weight: 700; border-radius: 12px; padding: 11px; margin-top: 12px; }
+  #msg { color: var(--gold); min-height: 1.5em; margin-top: 12px; font-size: 14px; }
+  .card p.small { color: var(--muted); font-size: 14px; }
+  #recent { list-style: none; }
+  #recent button { width: 100%; display: flex; justify-content: space-between; background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 2px; font-weight: 700; }
+  #recent span { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .stack { display: grid; gap: 20px; }
+
+  #session { height: 100%; display: flex; flex-direction: column; background: #000; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 10px; align-items: center; background: var(--panel); border-bottom: 1px solid var(--line); }
+  nav button, nav select { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 4px 11px; font-size: 13px; }
+  nav button:hover { border-color: var(--teal); }
+  nav #quit { border-color: #b4503c; color: #ffb4a8; }
+  #who { font-weight: 800; color: var(--teal); margin-right: 6px; }
+  #notice { font-size: 13px; color: var(--gold); width: 100%; }
+  #notice:empty { display: none; }
+  #status { margin-left: auto; font-size: 13px; color: var(--muted); }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .check { display: flex; gap: 9px; align-items: center; margin-top: 16px; }
+  .card input[type=checkbox] { width: auto; }
+  nav button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  canvas { max-width: 100%; max-height: 100%; cursor: default; touch-action: none; }
+  main { gap: 0; }
+  #stage { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+  aside { width: 270px; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel); border-left: 1px solid var(--line); font-size: 13px; }
+  aside img, aside video { width: 100%; background: var(--bg); border-radius: 10px; }
+  aside img { aspect-ratio: 4 / 3; object-fit: contain; }
+  aside video { width: 45%; transform: scaleX(-1); }
+  aside .empty { color: var(--muted); }
+  #log { flex: 1; min-height: 60px; overflow-y: auto; background: var(--bg); border-radius: 10px; padding: 8px; overflow-wrap: anywhere; }
+  #chatform { display: flex; gap: 6px; }
+  #chatform input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; }
+  #chatform button { background: var(--bg); border: 1px solid var(--teal); color: var(--teal); border-radius: 9px; padding: 4px 10px; }
+  @media (max-width: 700px) { main { flex-direction: column; } aside { width: 100%; height: 45%; } #stage { height: 55%; } }
+  #keys { position: fixed; left: -1000px; top: 0; opacity: 0; }
+</style>
+</head>
+<body>
+
+<div id="home">
+  <header>
+    <img src="https://oplanoviralx.com/logo-viralx.webp" alt="">
+    <div><strong>O Plano Viral X</strong><span>Acesso Remoto</span></div>
+  </header>
+  <div class="wrap">
+    <h1>Seu suporte de onde estiver. <em>Sem limite de tempo.</em></h1>
+    <p class="lead">Digite o ID e a senha que aparecem no outro computador.</p>
+    <div class="grid">
+      <form class="card" id="form">
+        <h2>Acessar um computador</h2>
+        <label for="id">ID do computador</label>
+        <input id="id" inputmode="numeric" placeholder="000 000 000" autocomplete="off" required>
+        <label for="password">Senha que aparece nele</label>
+        <input id="password" type="password" autocomplete="off" required>
+        <label for="key">Sua chave do painel</label>
+        <input id="key" type="password" autocomplete="current-password" required>
+        <label class="check"><input id="showcam" type="checkbox"> Mostrar minha câmera (opcional)</label>
+        <label class="check"><input id="showmic" type="checkbox"> Falar pelo microfone (opcional)</label>
+        <label class="check"><input id="remember" type="checkbox"> Lembrar minha chave neste computador</label>
+        <button class="primary" id="go">Conectar</button>
+        <p id="msg" role="status"></p>
+      </form>
+      <div class="stack">
+        <section class="card">
+          <h2>Atender alguém novo</h2>
+          <p class="small">Envie este link. A pessoa baixa, abre o arquivo e passa para você o ID e a senha.</p>
+          <button class="second" id="copy" type="button">Copiar link de download</button>
+        </section>
+        <section class="card" id="history">
+          <h2>Acessos recentes</h2>
+          <ul id="recent"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="session" hidden>
+  <nav>
+    <span id="who"></span>
+    <select id="screen" title="Monitor"></select>
+    <select id="quality" title="Qualidade">
+      <option value="40 1280">Internet lenta</option>
+      <option value="60 1600" selected>Equilibrado</option>
+      <option value="80 2560">Nítido</option>
+    </select>
+    <button data-combo="91">Tecla Windows</button>
+    <button data-combo="91 82">Executar</button>
+    <button data-combo="91 73">Configurações</button>
+    <button data-combo="91 88">Menu avançado</button>
+    <button data-tool="powershell" hidden>PowerShell (admin)</button>
+    <button data-tool="dispositivos" hidden>Dispositivos</button>
+    <button data-tool="programas" hidden>Programas instalados</button>
+    <button data-combo="18 9">Alt+Tab</button>
+    <button data-combo="17 16 27">Gerenciador de tarefas</button>
+    <button id="send">Enviar texto</button>
+    <button id="filebtn">Enviar arquivo</button>
+    <input id="file" type="file" hidden>
+    <button id="cam" aria-pressed="false">Câmera</button>
+    <button id="mic" aria-pressed="false">Microfone</button>
+    <button id="talk" aria-pressed="true">Conversa</button>
+    <button id="full">Tela cheia</button>
+    <button id="quit">Encerrar</button>
+    <span id="status"></span>
+    <span id="notice" role="status"></span>
+  </nav>
+  <main>
+    <div id="stage"><canvas id="view" width="16" height="9"></canvas></div>
+    <aside id="side">
+      <strong>Pessoa atendida</strong>
+      <img id="theirs" alt="Câmera da pessoa atendida" hidden>
+      <span class="empty" id="nocam">Sem câmera. Ela liga no botão "Mostrar minha câmera/voz".</span>
+      <video id="mine" muted playsinline autoplay hidden></video>
+      <div id="log" aria-live="polite"></div>
+      <form id="chatform"><input id="say" maxlength="1000" autocomplete="off" placeholder="Escreva uma mensagem" aria-label="Mensagem"><button>Enviar</button></form>
+    </aside>
+  </main>
+  <textarea id="keys" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const view = $('view'), ctx = view.getContext('2d'), keys = $('keys');
+let ws = null, password = '', received = null;
+const held = new Map();
+
+function send(type, ...args) {
+  if (ws && ws.readyState === 1) ws.send(args.length ? type + '\n' + args.join(' ') : type);
+}
+
+const grouped = id => id.replace(/(\d{3})(?=\d)/g, '$1 ');
+$('id').oninput = e => { e.target.value = grouped(e.target.value.replace(/\D/g, '').slice(0, 9)); };
+
+/* ---- recentes (guarda só o ID e a data) ---- */
+function recent() { try { return JSON.parse(localStorage.getItem('recentes')) || []; } catch { return []; } }
+function remember(id) {
+  localStorage.setItem('recentes', JSON.stringify([{ id, at: Date.now() }, ...recent().filter(r => r.id !== id)].slice(0, 6)));
+}
+function drawRecent() {
+  const list = recent();
+  $('history').hidden = !list.length;
+  $('recent').replaceChildren(...list.map(r => {
+    const li = document.createElement('li'), b = document.createElement('button'), when = document.createElement('span');
+    b.type = 'button';
+    b.textContent = grouped(String(r.id));
+    when.textContent = new Date(r.at).toLocaleDateString('pt-BR');
+    b.append(when);
+    b.onclick = () => { $('id').value = grouped(String(r.id)); $('password').focus(); };
+    li.append(b);
+    return li;
+  }));
+}
+drawRecent();
+
+$('copy').onclick = async () => {
+  const link = location.origin + '/suporte';
+  try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Link copiado'; }
+  catch { prompt('Copie o link:', link); }
+  setTimeout(() => $('copy').textContent = 'Copiar link de download', 2500);
+};
+
+/* ---- chave lembrada e dados vindos do aplicativo ---- */
+const saved = localStorage.getItem('chave');
+if (saved) { $('key').value = saved; $('remember').checked = true; }
+$('remember').onchange = () => { if (!$('remember').checked) localStorage.removeItem('chave'); };
+
+function fromApp() {
+  const data = new URLSearchParams(location.hash.slice(1));
+  if (!data.get('id')) return;
+  history.replaceState(null, '', location.pathname); // tira a senha do endereço
+  $('id').value = grouped(data.get('id').replace(/\D/g, '').slice(0, 9));
+  $('password').value = data.get('senha') || '';
+  if ($('key').value) $('form').requestSubmit();
+  else $('key').focus();
+}
+
+/* ---- conexão ---- */
+function home(message = '') {
+  const sock = ws;
+  ws = null;
+  if (sock) sock.close();
+  stopCamera();
+  stopMic();
+  held.clear();
+  password = '';
+  if (received) { received(false); received = null; }
+  if (document.fullscreenElement) document.exitFullscreen();
+  $('session').hidden = true;
+  $('home').hidden = false;
+  $('go').disabled = false;
+  $('msg').textContent = message;
+  drawRecent();
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const id = $('id').value.replace(/\D/g, '');
+  if (id.length !== 9) { $('msg').textContent = 'O ID tem 9 números.'; return; }
+  password = $('password').value;
+  $('password').value = '';
+  $('go').disabled = true;
+  $('msg').textContent = 'Conectando…';
+  const sock = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/painel');
+  ws = sock;
+  sock.binaryType = 'arraybuffer';
+  sock.onopen = () => sock.send('abrir\n' + id + '\n' + $('key').value);
+  let drawing = Promise.resolve();
+  sock.onmessage = ev => {
+    if (ws !== sock || ev.data === 'pong') return;
+    if (typeof ev.data !== 'string') {
+      drawing = drawing.then(() => paint(ev.data)).catch(() => send('ack'));
+      return;
+    }
+    const cut = ev.data.indexOf('\n');
+    const type = cut < 0 ? ev.data : ev.data.slice(0, cut), value = ev.data.slice(cut + 1);
+    if (type === 'pronto') { send('auth', password); password = ''; }
+    else if (type === 'aguarde') { $('msg').textContent = 'Aguardando a pessoa clicar em Permitir…'; present(); }
+    else if (type === 'ok') {
+      // so guarda a chave depois que o servidor a aceitou
+      if ($('remember').checked) localStorage.setItem('chave', $('key').value);
+      start(id, +value);
+      present();
+    }
+    else if (type === 'erro' || type === 'fim') home(value);
+    else if (type === 'admin') adminMode(value === '1');
+    else if (type === 'chat') addChat('Pessoa', value);
+    else if (type === 'rcam') theirCamera(value);
+    else if (type === 'rvoz') hear(value);
+    else if (type === 'aviso') $('notice').textContent = value;
+    else if (type === 'recebido' && received) received(true);
+  };
+  sock.onclose = ev => { if (ws === sock) { ws = null; home(ev.reason || 'A conexão foi encerrada.'); } };
+};
+
+function start(id, screens) {
+  remember(id);
+  $('home').hidden = true;
+  $('session').hidden = false;
+  $('who').textContent = grouped(id);
+  $('status').textContent = 'Carregando a tela…';
+  $('log').replaceChildren();
+  theirCamera('');
+  $('notice').textContent = '';
+  $('screen').replaceChildren(...Array.from({ length: screens }, (_, i) => new Option('Monitor ' + (i + 1), i)));
+  $('screen').hidden = screens < 2;
+  sendQuality();
+  keys.focus();
+}
+
+async function paint(buffer) {
+  const h = new DataView(buffer), x = h.getUint16(0), y = h.getUint16(2), w = h.getUint16(4), hgt = h.getUint16(6);
+  const img = await createImageBitmap(new Blob([new Uint8Array(buffer, 8)], { type: 'image/jpeg' }));
+  if (view.width !== w || view.height !== hgt) { view.width = w; view.height = hgt; }
+  ctx.drawImage(img, x, y);
+  img.close();
+  $('status').textContent = 'Conectado';
+  send('ack');
+}
+
+/* ---- mouse ---- */
+function position(e) {
+  const r = view.getBoundingClientRect();
+  const clamp = v => Math.max(0, Math.min(1, v)).toFixed(5);
+  return [clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height)];
+}
+let lastMove = 0;
+view.onpointermove = e => {
+  if (performance.now() - lastMove < 25) return;
+  lastMove = performance.now();
+  send('move', ...position(e));
+};
+view.onpointerdown = e => { e.preventDefault(); keys.focus(); view.setPointerCapture(e.pointerId); send('down', e.button, ...position(e)); };
+view.onpointerup = e => send('up', e.button, ...position(e));
+view.oncontextmenu = e => e.preventDefault();
+view.addEventListener('wheel', e => {
+  e.preventDefault();
+  const step = v => v ? Math.sign(v) * Math.max(30, Math.min(360, Math.round(Math.abs(v) * 1.2))) : 0;
+  send('wheel', step(e.deltaX), step(e.deltaY));
+}, { passive: false });
+
+/* ---- teclado ---- */
+const VK = {
+  Backspace: 8, Tab: 9, Enter: 13, NumpadEnter: 13, ShiftLeft: 16, ShiftRight: 16, ControlLeft: 17, ControlRight: 163,
+  AltLeft: 18, AltRight: 165, Pause: 19, CapsLock: 20, Escape: 27, Space: 32, PageUp: 33, PageDown: 34, End: 35, Home: 36,
+  ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, PrintScreen: 44, Insert: 45, Delete: 46,
+  MetaLeft: 91, MetaRight: 92, ContextMenu: 93, NumpadMultiply: 106, NumpadAdd: 107, NumpadSubtract: 109,
+  NumpadDecimal: 110, NumpadDivide: 111, Semicolon: 186, Equal: 187, Comma: 188, Minus: 189, Period: 190,
+  Slash: 191, Backquote: 192, BracketLeft: 219, Backslash: 220, BracketRight: 221, Quote: 222
+};
+for (let i = 1; i <= 12; i++) VK['F' + i] = 111 + i;
+for (let i = 0; i <= 9; i++) { VK['Digit' + i] = 48 + i; VK['Numpad' + i] = 96 + i; }
+
+const vkOf = e => /^[a-z]$/i.test(e.key) ? e.key.toUpperCase().charCodeAt(0) : VK[e.code];
+function release(code) {
+  if (!held.has(code)) return;
+  send('keyup', held.get(code));
+  held.delete(code);
+}
+function releaseAll() { [...held.keys()].forEach(release); }
+
+keys.onkeydown = e => {
+  if (e.key === 'Dead' || e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'AltGraph') { releaseAll(); e.preventDefault(); return; }
+  if (e.key.length === 1 && (e.getModifierState('AltGraph') || !(e.ctrlKey || e.altKey || e.metaKey))) return;
+  const vk = vkOf(e);
+  if (!vk) return;
+  e.preventDefault();
+  held.set(e.code, vk);
+  send('keydown', vk);
+};
+keys.onkeyup = e => release(e.code);
+keys.onblur = releaseAll;
+
+function sendText(text) {
+  text = text.replace(/\r\n/g, '\n');
+  for (let i = 0; i < text.length; i += 8000) send('text', text.slice(i, i + 8000));
+}
+function flush() {
+  if (keys.value) sendText(keys.value);
+  keys.value = '';
+}
+keys.oninput = e => { if (!e.isComposing) flush(); };
+keys.addEventListener('compositionend', () => setTimeout(flush));
+
+/* ---- barra ---- */
+function sendQuality() { send('quality', ...$('quality').value.split(' ')); }
+$('quality').onchange = () => { sendQuality(); keys.focus(); };
+$('screen').onchange = () => { send('screen', $('screen').value); keys.focus(); };
+document.querySelectorAll('[data-combo]').forEach(b => b.onclick = () => {
+  const list = b.dataset.combo.split(' ');
+  list.forEach(k => send('keydown', k));
+  [...list].reverse().forEach(k => send('keyup', k));
+  keys.focus();
+});
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { send('ferramenta', b.dataset.tool); keys.focus(); });
+function adminMode(on) {
+  document.querySelectorAll('[data-tool]').forEach(b => b.hidden = !on);
+  $('notice').textContent = on ? '' : 'Sem controle total: peça para a pessoa clicar em "Liberar controle total" e conecte de novo.';
+}
+$('send').onclick = () => {
+  const text = prompt('Texto para digitar no outro computador (pode colar aqui):');
+  keys.focus();
+  if (text) sendText(text);
+};
+
+/* ---- camera e voz (vao para a janela "Quem esta atendendo" do outro lado) ---- */
+let camera = null, mic = null;
+
+function present() {
+  if ($('showcam').checked && !camera) startCamera();
+  if ($('showmic').checked && !mic) startMic();
+}
+
+const WHY = {
+  NotAllowedError: 'O navegador está sem permissão. Clique no cadeado ou ícone de câmera e permita.',
+  NotReadableError: 'Outro programa está usando (AnyDesk, Zoom, Teams...). Feche-o e tente de novo.',
+  NotFoundError: 'Nenhum aparelho encontrado neste computador.'
+};
+async function media(constraints, what) {
+  try { return await navigator.mediaDevices.getUserMedia(constraints); }
+  catch (error) {
+    const message = 'Não consegui usar ' + what + '. ' + (WHY[error.name] || error.name);
+    $('notice').textContent = message;
+    $('msg').textContent = message;
+    return null;
+  }
+}
+
+async function startCamera() {
+  const mine = camera = { sock: ws };
+  const stream = await media({ video: { width: 320, height: 240 } }, 'a câmera');
+  if (camera !== mine || ws !== mine.sock || !stream) {
+    stream?.getTracks().forEach(t => t.stop());
+    if (camera === mine) camera = null;
+    return;
+  }
+  const video = document.createElement('video'), canvas = document.createElement('canvas');
+  video.muted = true;
+  video.srcObject = stream;
+  await video.play();
+  canvas.width = 240;
+  canvas.height = 180;
+  $('mine').srcObject = stream;
+  $('mine').hidden = false;
+  mine.stream = stream;
+  mine.timer = setInterval(() => {
+    // Internet lenta: pula quadros para nao atrasar o mouse e o teclado.
+    if (!ws || ws.bufferedAmount > 100000) return;
+    canvas.getContext('2d').drawImage(video, 0, 0, 240, 180);
+    send('cam', canvas.toDataURL('image/jpeg', .55).split(',')[1]);
+  }, 150);
+  $('cam').setAttribute('aria-pressed', 'true');
+}
+
+function stopCamera() {
+  if (!camera) return;
+  clearInterval(camera.timer);
+  camera.stream?.getTracks().forEach(t => t.stop());
+  camera = null;
+  $('mine').srcObject = null;
+  $('mine').hidden = true;
+  send('cam', '');
+  $('cam').setAttribute('aria-pressed', 'false');
+}
+
+async function startMic() {
+  const mine = mic = { sock: ws };
+  const stream = await media({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }, 'o microfone');
+  if (mic !== mine || ws !== mine.sock || !stream) {
+    stream?.getTracks().forEach(t => t.stop());
+    if (mic === mine) mic = null;
+    return;
+  }
+  const audio = new AudioContext({ sampleRate: 16000 });
+  const source = audio.createMediaStreamSource(stream);
+  const node = audio.createScriptProcessor(2048, 1, 1);
+  node.onaudioprocess = e => {
+    if (!ws || ws.bufferedAmount > 200000) return;
+    const input = e.inputBuffer.getChannelData(0), pcm = new Int16Array(input.length);
+    for (let i = 0; i < input.length; i++) pcm[i] = Math.max(-1, Math.min(1, input[i])) * 32767;
+    let binary = '';
+    for (const b of new Uint8Array(pcm.buffer)) binary += String.fromCharCode(b);
+    send('voz', btoa(binary));
+  };
+  source.connect(node);
+  node.connect(audio.destination);
+  mine.stream = stream;
+  mine.audio = audio;
+  $('mic').setAttribute('aria-pressed', 'true');
+}
+
+function stopMic() {
+  if (!mic) return;
+  mic.stream?.getTracks().forEach(t => t.stop());
+  mic.audio?.close();
+  mic = null;
+  $('mic').setAttribute('aria-pressed', 'false');
+}
+
+$('cam').onclick = () => { camera ? stopCamera() : startCamera(); keys.focus(); };
+$('mic').onclick = () => { mic ? stopMic() : startMic(); keys.focus(); };
+
+/* ---- camera e voz da pessoa atendida (so chegam se ela ligar) ---- */
+let speaker = null, next = 0, camTimer = 0;
+function theirCamera(data) {
+  clearTimeout(camTimer);
+  $('theirs').hidden = !data;
+  $('nocam').hidden = !!data;
+  if (!data) return;
+  $('theirs').src = 'data:image/jpeg;base64,' + data;
+  camTimer = setTimeout(() => theirCamera(''), 4000);
+}
+function hear(data) {
+  speaker ||= new AudioContext({ sampleRate: 16000 });
+  if (speaker.state !== 'running') {
+    speaker.resume();
+    $('notice').textContent = 'Clique na tela para ouvir a pessoa.';
+    return;
+  }
+  if ($('notice').textContent.startsWith('Clique na tela')) $('notice').textContent = '';
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0)), pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+  if (!pcm.length) return;
+  const buffer = speaker.createBuffer(1, pcm.length, 16000), out = buffer.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / 32768;
+  if (next - speaker.currentTime > .7) return; // atrasou demais: descarta
+  next = Math.max(next, speaker.currentTime + .08);
+  const source = speaker.createBufferSource();
+  source.buffer = buffer;
+  source.connect(speaker.destination);
+  source.start(next);
+  next += buffer.duration;
+}
+document.addEventListener('pointerdown', () => speaker?.resume());
+
+/* ---- bate-papo ---- */
+function addChat(who, text) {
+  const line = document.createElement('p'), name = document.createElement('strong');
+  name.textContent = who + ': ';
+  line.append(name, text);
+  $('log').append(line);
+  $('log').scrollTop = $('log').scrollHeight;
+  if (who === 'Pessoa') showSide(true);
+}
+function showSide(on) {
+  $('side').hidden = !on;
+  $('talk').setAttribute('aria-pressed', on);
+}
+$('talk').onclick = () => showSide($('side').hidden);
+$('chatform').onsubmit = e => {
+  e.preventDefault();
+  const text = $('say').value.trim();
+  if (!text) return;
+  send('chat', text);
+  addChat('Você', text);
+  $('say').value = '';
+};
+
+/* ---- arquivos ---- */
+$('filebtn').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (!file) return;
+  if (received) { $('status').textContent = 'Aguarde o envio atual terminar.'; return; }
+  if (file.size > 200 * 1024 * 1024) { $('status').textContent = 'Arquivo maior que 200 MB.'; return; }
+  const confirmed = () => new Promise(resolve => received = resolve);
+  let answer = confirmed();
+  send('arquivo', file.size, file.name);
+  const step = 48 * 1024;
+  for (let at = 0; at < file.size; at += step) {
+    if (!await answer) return;
+    const bytes = new Uint8Array(await file.slice(at, at + step).arrayBuffer());
+    let binary = '';
+    for (const b of bytes) binary += String.fromCharCode(b);
+    answer = confirmed();
+    send('parte', btoa(binary));
+    $('status').textContent = 'Enviando ' + Math.round(Math.min(100, (at + step) / file.size * 100)) + '%';
+  }
+  if (await answer) $('status').textContent = 'Arquivo enviado (pasta "Recebidos Viral X" na área de trabalho).';
+  received = null;
+  keys.focus();
+};
+
+fromApp();
+
+$('full').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); keys.focus(); };
+$('quit').onclick = () => home('');
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 30000);
+</script>
+</body>
+</html>

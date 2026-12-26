@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha câmera e microfone</title>
+<link rel="icon" href="https://oplanoviralx.com/logo-viralx.webp">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 18px; background: #02100a; color: #f4f8f5; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; max-width: 420px; margin-inline: auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { color: #b3c3ba; margin: 0 0 12px; }
+  video { width: 100%; background: #0a1d15; border-radius: 12px; transform: scaleX(-1); }
+  button { width: 100%; font: inherit; font-weight: 700; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid #34d399; background: transparent; color: #34d399; cursor: pointer; }
+  button[aria-pressed="true"] { background: #b4503c; border-color: #b4503c; color: #fff; }
+  #msg { color: #f5c451; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h1>Minha câmera e microfone</h1>
+<p>Nada é enviado até você ligar. Desligue quando quiser ou feche esta janela.</p>
+<video id="preview" muted playsinline autoplay></video>
+<button id="cam" aria-pressed="false" disabled>Ligar minha câmera</button>
+<button id="mic" aria-pressed="false" disabled>Ligar meu microfone</button>
+<p id="msg" role="status">Conectando…</p>
+<script>
+const $ = id => document.getElementById(id);
+const data = new URLSearchParams(location.hash.slice(1));
+history.replaceState(null, '', location.pathname);
+const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/convidado');
+let camera = null, timer = 0, mic = null, audio = null;
+const send = (type, value) => { if (ws.readyState === 1) ws.send(type + '\n' + value); };
+ws.onopen = () => ws.send('entrar\n' + data.get('id') + '\n' + data.get('t'));
+ws.onmessage = e => {
+  if (e.data !== 'pronto') return;
+  $('cam').disabled = $('mic').disabled = false;
+  $('msg').textContent = 'Pronto. Escolha o que quer mostrar.';
+};
+ws.onclose = e => {
+  stopCamera();
+  stopMic();
+  $('cam').disabled = $('mic').disabled = true;
+  $('msg').textContent = e.reason || 'A conexão foi encerrada.';
+};
+const WHY = { NotAllowedError: 'Permissão negada no navegador.', NotReadableError: 'Outro programa está usando. Feche-o e tente de novo.', NotFoundError: 'Nenhum aparelho encontrado.' };
+async function open(constraints) {
+  try { return await navigator.mediaDevices.getUserMedia(constraints); }
+  catch (error) { $('msg').textContent = WHY[error.name] || error.name; return null; }
+}
+function state(id, on, what) {
+  $(id).setAttribute('aria-pressed', on);
+  $(id).textContent = (on ? 'Desligar ' : 'Ligar ') + what;
+}
+function stopCamera() {
+  if (!camera) return;
+  clearInterval(timer);
+  camera.getTracks().forEach(t => t.stop());
+  camera = null;
+  $('preview').srcObject = null;
+  send('cam', '');
+  state('cam', false, 'minha câmera');
+}
+$('cam').onclick = async () => {
+  if (camera) return stopCamera();
+  $('cam').disabled = true;
+  const stream = await open({ video: { width: 320, height: 240 } });
+  $('cam').disabled = ws.readyState !== 1;
+  if (!stream) return;
+  if (ws.readyState !== 1) return stream.getTracks().forEach(t => t.stop());
+  camera = stream;
+  $('preview').srcObject = stream;
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 240;
+  timer = setInterval(() => {
+    if (ws.bufferedAmount > 100000) return;
+    canvas.getContext('2d').drawImage($('preview'), 0, 0, 320, 240);
+    send('cam', canvas.toDataURL('image/jpeg', .55).split(',')[1]);
+  }, 150);
+  state('cam', true, 'minha câmera');
+  $('msg').textContent = 'Sua câmera está sendo transmitida.';
+};
+function stopMic() {
+  if (!mic) return;
+  mic.getTracks().forEach(t => t.stop());
+  audio.close();
+  mic = audio = null;
+  state('mic', false, 'meu microfone');
+}
+$('mic').onclick = async () => {
+  if (mic) return stopMic();
+  $('mic').disabled = true;
+  const stream = await open({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+  $('mic').disabled = ws.readyState !== 1;
+  if (!stream) return;
+  if (ws.readyState !== 1) return stream.getTracks().forEach(t => t.stop());
+  mic = stream;
+  audio = new AudioContext({ sampleRate: 16000 });
+  const node = audio.createScriptProcessor(2048, 1, 1);
+  node.onaudioprocess = e => {
+    if (ws.bufferedAmount > 200000) return;
+    const input = e.inputBuffer.getChannelData(0), pcm = new Int16Array(input.length);
+    for (let i = 0; i < input.length; i++) pcm[i] = Math.max(-1, Math.min(1, input[i])) * 32767;
+    let binary = '';
+    for (const b of new Uint8Array(pcm.buffer)) binary += String.fromCharCode(b);
+    send('voz', btoa(binary));
+  };
+  audio.createMediaStreamSource(stream).connect(node);
+  node.connect(audio.destination);
+  state('mic', true, 'meu microfone');
+  $('msg').textContent = 'Seu microfone está ligado.';
+};
+setInterval(() => { if (ws.readyState === 1) ws.send('ping'); }, 30000);
+</script>
+</body>
+</html>
