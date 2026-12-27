@@ -188,6 +188,8 @@ class MainForm : Form
     readonly string site;
     PresenceWindow presence;
     Speaker speaker;
+    SystemAudio sysAudio;
+    bool soundWanted;
     Form question;
     readonly string shortcut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "ViralXRemoto.lnk");
 
@@ -470,11 +472,28 @@ class MainForm : Form
     void Presence()
     {
         if (presence != null) return;
-        presence = new PresenceWindow(link.Chat, ShareMedia, Elevate);
+        presence = new PresenceWindow(link.Chat, ShareMedia, Elevate, UpdateSound);
         presence.Show();
     }
 
     public void OpenPresence() { Presence(); }
+
+    // O atendente pediu (ou parou de pedir) o som deste computador.
+    public void SoundRequested(bool on)
+    {
+        soundWanted = on;
+        Presence();
+        if (on) presence.AddChat("Sistema", "O atendente quer ouvir o som deste computador. Marque \"Deixar ouvir o som deste PC\" para permitir.");
+        UpdateSound();
+    }
+
+    // So captura e envia o som quando o atendente pediu E a pessoa marcou a permissao.
+    public void UpdateSound()
+    {
+        bool go = soundWanted && presence != null && presence.Sound;
+        if (go && sysAudio == null) sysAudio = new SystemAudio(link.SendSound);
+        else if (!go && sysAudio != null) { sysAudio.Dispose(); sysAudio = null; }
+    }
 
     public void ShowChat(string text)
     {
@@ -491,6 +510,8 @@ class MainForm : Form
 
     public void ClosePresence()
     {
+        soundWanted = false;
+        if (sysAudio != null) { sysAudio.Dispose(); sysAudio = null; }
         if (presence != null) { presence.Close(); presence = null; }
         if (speaker != null) { speaker.Dispose(); speaker = null; }
     }
@@ -863,7 +884,15 @@ class Link
                 break;
             case "arquivo": StartFile(arg); break;
             case "parte": FilePart(Convert.FromBase64String(arg)); break;
+            case "somligar": form.Ui(delegate { if (controlling) form.SoundRequested(true); }); break;
+            case "somdesligar": form.Ui(delegate { form.SoundRequested(false); }); break;
         }
+    }
+
+    // Envia um pedaco do som deste computador para o painel (PCM 16 kHz mono).
+    public void SendSound(byte[] pcm)
+    {
+        if (controlling) Send("som\n" + Convert.ToBase64String(pcm));
     }
 
     // Com o controle total liberado, abre ferramentas do Windows ja como administrador.

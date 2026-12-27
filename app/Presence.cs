@@ -9,12 +9,13 @@ using System.Windows.Forms;
 class PresenceWindow : Form
 {
     readonly PictureBox picture = new PictureBox();
-    readonly CheckBox see, hear;
+    readonly CheckBox see, hear, soundShare;
 
     [DllImport("user32.dll")] static extern IntPtr GetMessageExtraInfo();
 
     public bool See { get { return see.Checked; } }
     public bool Hear { get { return hear.Checked; } }
+    public bool Sound { get { return soundShare.Checked; } }
 
     CheckBox Choice(string text, int y)
     {
@@ -35,7 +36,7 @@ class PresenceWindow : Form
         log.AppendText((log.TextLength > 0 ? "\r\n" : "") + who + ": " + text.Replace("\n", " "));
     }
 
-    public PresenceWindow(Action<string> send, MethodInvoker share, MethodInvoker elevate)
+    public PresenceWindow(Action<string> send, MethodInvoker share, MethodInvoker elevate, MethodInvoker sound)
     {
         Text = "Atendimento · Viral X";
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
@@ -43,7 +44,7 @@ class PresenceWindow : Form
         ShowInTaskbar = false;
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
-        Theme.Window(this, 248, 546);
+        Theme.Window(this, 248, 576);
         picture.SetBounds(4, 4, 240, 180);
         picture.BackColor = Theme.Panel;
         picture.SizeMode = PictureBoxSizeMode.Zoom;
@@ -57,19 +58,21 @@ class PresenceWindow : Form
         };
         hear = Choice("Aceito ouvir o áudio", 242);
         see.CheckedChanged += delegate { if (!see.Checked) NoCamera(); };
+        soundShare = Choice("Deixar ouvir o som deste PC", 268);
+        soundShare.CheckedChanged += delegate { sound(); };
 
-        var mine = Theme.Button("Mostrar minha câmera/voz", Theme.Gold, Theme.Bg, 8, 272, 232, 34);
+        var mine = Theme.Button("Mostrar minha câmera/voz", Theme.Gold, Theme.Bg, 8, 302, 232, 34);
         mine.Click += delegate { if (GetMessageExtraInfo() != Input.Mark) share(); };
         Controls.Add(mine);
 
-        Controls.Add(Theme.Label("Bate-papo", 9.5f, Theme.Text, 6, 314, 236, 22, true));
+        Controls.Add(Theme.Label("Bate-papo", 9.5f, Theme.Text, 6, 344, 236, 22, true));
         log.Multiline = true;
         log.ReadOnly = true;
         log.ScrollBars = ScrollBars.Vertical;
         log.BackColor = Theme.Panel;
         log.ForeColor = Theme.Text;
         log.BorderStyle = BorderStyle.FixedSingle;
-        log.SetBounds(8, 338, 232, 122);
+        log.SetBounds(8, 368, 232, 122);
         Controls.Add(log);
 
         var entry = new TextBox();
@@ -77,9 +80,9 @@ class PresenceWindow : Form
         entry.BackColor = Theme.Bg;
         entry.ForeColor = Theme.Text;
         entry.BorderStyle = BorderStyle.FixedSingle;
-        entry.SetBounds(8, 470, 160, 26);
+        entry.SetBounds(8, 500, 160, 26);
         Controls.Add(entry);
-        var go = Theme.Button("Enviar", Theme.Panel, Theme.Teal, 174, 468, 66, 28);
+        var go = Theme.Button("Enviar", Theme.Panel, Theme.Teal, 174, 498, 66, 28);
         MethodInvoker submit = delegate
         {
             string text = entry.Text.Trim();
@@ -92,7 +95,7 @@ class PresenceWindow : Form
         entry.KeyDown += delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; submit(); } };
         Controls.Add(go);
 
-        var full = Theme.Button(MainForm.IsAdmin ? "Controle total liberado" : "Liberar controle total", Theme.Panel, Theme.Gold, 8, 504, 232, 32);
+        var full = Theme.Button(MainForm.IsAdmin ? "Controle total liberado" : "Liberar controle total", Theme.Panel, Theme.Gold, 8, 534, 232, 32);
         full.Click += delegate { if (GetMessageExtraInfo() != Input.Mark) elevate(); };
         Controls.Add(full);
         Rectangle area = Screen.PrimaryScreen.WorkingArea;

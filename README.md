@@ -175,6 +175,7 @@ computador atendido:
 - **Painel protegido** por uma chave só sua.
 - Tela fluida (só o que muda, em pedacinhos, com controle de fluxo).
 - **Câmera, microfone e bate-papo**, sempre com permissão de quem está do outro lado.
+- **Som do computador atendido** (ouça o áudio do PC de lá), com a permissão da pessoa.
 - **Controle total** opcional (administrador, tela de login) via serviço do Windows.
 - Acesso **sem ninguém presente** com senha fixa e início junto com o Windows.
 - Envio de arquivos para o computador atendido (até 200 MB).
@@ -253,8 +254,8 @@ Este projeto é um ponto de partida. Dá para mudar bastante coisa:
 - **A qualidade/velocidade:** o tamanho dos retângulos, a compressão do JPEG e o número de quadros
   "em voo" são ajustáveis para equilibrar nitidez e fluidez.
 - **Idioma:** traduzir as telas e mensagens.
-- **Novos recursos:** transferência de arquivos nos dois sentidos, som do computador atendido,
-  gravação da sessão, lista de máquinas salvas, versão para outros sistemas, etc.
+- **Novos recursos:** transferência de arquivos nos dois sentidos, gravação da sessão, lista de
+  máquinas salvas, versão para outros sistemas, etc.
 
 ---
 
@@ -271,8 +272,8 @@ manter em qualquer contribuição:
 - **Sem assinatura digital:** o `.exe` é feito em casa, então Windows/antivírus podem avisar.
 - **Plano gratuito da Cloudflare:** tem teto diário de uso (veja abaixo).
 - **Só Windows, por enquanto:** o app é WinForms. Outros sistemas seriam um novo trabalho.
-- **Não busca arquivos do PC atendido** e **não transmite o som dele** (ainda — são boas ideias de
-  contribuição).
+- **Não busca arquivos do PC atendido** (ainda — é uma boa ideia de contribuição). O som do PC
+  atendido já dá para ouvir (com a permissão da pessoa).
 
 ---
 
@@ -291,8 +292,7 @@ Veja também o arquivo [CONTRIBUTING.md](CONTRIBUTING.md) com mais detalhes.
 atendido. Contribuições que tentem contornar isso não serão aceitas.
 
 Não sabe por onde começar? Boas primeiras tarefas: traduzir as telas, melhorar o visual do painel,
-adicionar busca de arquivos do PC atendido, transmitir o som do computador atendido, ou uma versão
-para Linux/Mac.
+adicionar busca de arquivos do PC atendido, ou uma versão para Linux/Mac.
 
 ---
 

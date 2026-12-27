@@ -43,7 +43,6 @@ O passo a passo completo está no [README](README.md#passo-a-passo-para-montar-o
 - Traduzir as telas e mensagens para outros idiomas.
 - Melhorar o visual do painel.
 - Buscar arquivos **do** computador atendido (hoje só envia **para** ele).
-- Transmitir o **som** do computador atendido.
 - Uma versão para **Linux** ou **Mac**.
 - Melhorar a documentação.
 

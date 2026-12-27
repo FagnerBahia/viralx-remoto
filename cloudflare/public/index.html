@@ -136,6 +136,7 @@
     <button id="cam" aria-pressed="false">Câmera</button>
     <button id="mic" aria-pressed="false">Microfone</button>
     <button id="talk" aria-pressed="true">Conversa</button>
+    <button id="sound" aria-pressed="false">Som do PC</button>
     <button id="full">Tela cheia</button>
     <button id="quit">Encerrar</button>
     <span id="status"></span>
@@ -218,6 +219,8 @@ function home(message = '') {
   if (sock) sock.close();
   stopCamera();
   stopMic();
+  $('sound').setAttribute('aria-pressed', 'false');
+  sysNext = 0;
   held.clear();
   password = '';
   if (received) { received(false); received = null; }
@@ -263,6 +266,7 @@ $('form').onsubmit = e => {
     else if (type === 'chat') addChat('Pessoa', value);
     else if (type === 'rcam') theirCamera(value);
     else if (type === 'rvoz') hear(value);
+    else if (type === 'som') sysSound(value);
     else if (type === 'aviso') $('notice').textContent = value;
     else if (type === 'recebido' && received) received(true);
   };
@@ -277,6 +281,8 @@ function start(id, screens) {
   $('status').textContent = 'Carregando a tela…';
   $('log').replaceChildren();
   theirCamera('');
+  $('sound').setAttribute('aria-pressed', 'false');
+  sysNext = 0;
   $('notice').textContent = '';
   $('screen').replaceChildren(...Array.from({ length: screens }, (_, i) => new Option('Monitor ' + (i + 1), i)));
   $('screen').hidden = screens < 2;
@@ -507,7 +513,40 @@ function hear(data) {
   source.start(next);
   next += buffer.duration;
 }
-document.addEventListener('pointerdown', () => speaker?.resume());
+document.addEventListener('pointerdown', () => { speaker?.resume(); sysAudio?.resume(); });
+
+/* ---- som do computador atendido (so chega se a pessoa permitir) ---- */
+let sysAudio = null, sysNext = 0;
+function startSound() {
+  $('sound').setAttribute('aria-pressed', 'true');
+  sysAudio ||= new AudioContext({ sampleRate: 16000 });
+  sysAudio.resume();
+  send('somligar');
+  $('notice').textContent = 'Pedindo o som do computador. A pessoa precisa marcar "Deixar ouvir o som deste PC".';
+}
+function stopSound() {
+  $('sound').setAttribute('aria-pressed', 'false');
+  send('somdesligar');
+  if ($('notice').textContent.startsWith('Pedindo o som')) $('notice').textContent = '';
+}
+function sysSound(data) {
+  if ($('sound').getAttribute('aria-pressed') !== 'true') return; // o som chegou mas o botao esta desligado
+  sysAudio ||= new AudioContext({ sampleRate: 16000 });
+  if (sysAudio.state !== 'running') { sysAudio.resume(); $('notice').textContent = 'Clique na tela para ouvir o som do computador.'; return; }
+  if ($('notice').textContent.startsWith('Pedindo o som') || $('notice').textContent.startsWith('Clique na tela para ouvir o som')) $('notice').textContent = '';
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0)), pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+  if (!pcm.length) return;
+  const buffer = sysAudio.createBuffer(1, pcm.length, 16000), out = buffer.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / 32768;
+  if (sysNext - sysAudio.currentTime > .7) return; // atrasou demais: descarta
+  sysNext = Math.max(sysNext, sysAudio.currentTime + .08);
+  const source = sysAudio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(sysAudio.destination);
+  source.start(sysNext);
+  sysNext += buffer.duration;
+}
+$('sound').onclick = () => { $('sound').getAttribute('aria-pressed') === 'true' ? stopSound() : startSound(); keys.focus(); };
 
 /* ---- bate-papo ---- */
 function addChat(who, text) {

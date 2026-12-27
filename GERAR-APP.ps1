@@ -10,6 +10,6 @@ $config = Join-Path $env:TEMP 'ViralXConfig.cs'
 $out = Join-Path $root 'cloudflare\public\baixar\ViralXRemoto.exe'
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 
-& $csc /nologo /optimize+ /codepage:65001 /target:winexe "/out:$out" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.ServiceProcess.dll "$root\app\App.cs" "$root\app\Input.cs" "$root\app\Presence.cs" "$root\app\Service.cs" $config
+& $csc /nologo /optimize+ /codepage:65001 /target:winexe "/out:$out" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.ServiceProcess.dll "$root\app\App.cs" "$root\app\Input.cs" "$root\app\Presence.cs" "$root\app\Service.cs" "$root\app\SystemAudio.cs" $config
 if ($LASTEXITCODE -ne 0) { throw 'A compilacao falhou.' }
 Write-Host "Pronto: $out"

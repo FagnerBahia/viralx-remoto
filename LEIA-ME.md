@@ -55,10 +55,13 @@ crie uma senha e marque **Abrir junto com o Windows**.
 No painel, câmera e microfone são opcionais e vêm desmarcados. No computador atendido, a pessoa marca se aceita
 ver e se aceita ouvir. A câmera e o microfone dela não são usados.
 
+Para ouvir o **som do próprio computador atendido** (música, vídeo, alarmes), clique em **Som do PC**
+no painel; a pessoa atendida precisa marcar **"Deixar ouvir o som deste PC"** para permitir.
+
 ## Limites e avisos
 
 - Plano gratuito da Cloudflare: há um teto diário de uso (100.000 requisições e 13.000 GB-s do Durable Object).
   Se estourar, o acesso para até 00:00 UTC (21h de Brasília). Confira os valores atuais no painel da Cloudflare.
 - O arquivo não tem assinatura digital. O Windows ou o antivírus podem reclamar.
 - Não controla a tela de bloqueio, o pedido de permissão de administrador nem janelas abertas como administrador.
-- Envia arquivos para o outro computador (até 200 MB), mas não busca arquivos de lá. Não transmite o som do computador atendido.
+- Envia arquivos para o outro computador (até 200 MB), mas não busca arquivos de lá.
