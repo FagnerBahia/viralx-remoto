@@ -472,7 +472,7 @@ class MainForm : Form
     void Presence()
     {
         if (presence != null) return;
-        presence = new PresenceWindow(link.Chat, ShareMedia, Elevate, UpdateSound);
+        presence = new PresenceWindow(link.Chat, ShareMedia, Elevate, UpdateSound, SendFileFromHost);
         presence.Show();
     }
 
@@ -506,6 +506,17 @@ class MainForm : Form
     void ShareMedia()
     {
         link.AllowCamera(delegate(string token) { Ui(delegate { OpenWindow(site + "/camera#id=" + myId + "&t=" + token); }); });
+    }
+
+    // A pessoa na maquina escolhe um arquivo para enviar a quem esta atendendo (o painel baixa).
+    void SendFileFromHost()
+    {
+        using (var d = new OpenFileDialog())
+        {
+            d.Title = "Enviar arquivo para quem está atendendo";
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            link.SendFileToPanel(d.FileName, delegate(string s) { Ui(delegate { if (presence != null) presence.FileStatus(s); }); });
+        }
     }
 
     public void ClosePresence()
@@ -610,6 +621,8 @@ class Link
     bool cameraNotice;
     FileStream upload;
     long uploadLeft;
+    volatile bool sending;
+    readonly AutoResetEvent downloadAck = new AutoResetEvent(false);
     System.Threading.Timer heartbeat;
     int lastHeard;
 
@@ -884,6 +897,7 @@ class Link
                 break;
             case "arquivo": StartFile(arg); break;
             case "parte": FilePart(Convert.FromBase64String(arg)); break;
+            case "okparte": downloadAck.Set(); break;
             case "somligar": form.Ui(delegate { if (controlling) form.SoundRequested(true); }); break;
             case "somdesligar": form.Ui(delegate { form.SoundRequested(false); }); break;
         }
@@ -893,6 +907,55 @@ class Link
     public void SendSound(byte[] pcm)
     {
         if (controlling) Send("som\n" + Convert.ToBase64String(pcm));
+    }
+
+    // ---------- arquivo enviado deste computador para o painel ----------
+
+    public void SendFileToPanel(string path, Action<string> progress)
+    {
+        if (!controlling) { progress("Conecte um atendimento primeiro."); return; }
+        if (sending) { progress("Aguarde o envio atual terminar."); return; }
+        ThreadPool.QueueUserWorkItem(delegate { DoSendFile(path, progress); });
+    }
+
+    void DoSendFile(string path, Action<string> progress)
+    {
+        sending = true;
+        int mine = session;
+        try
+        {
+            var info = new FileInfo(path);
+            long size = info.Length;
+            if (size > 200L * 1024 * 1024) { progress("Arquivo maior que 200 MB."); return; }
+            downloadAck.Reset();
+            Send("baixar\n" + size + " " + info.Name);
+            if (!WaitAck(mine)) { progress("Envio interrompido."); return; }
+            using (var fs = File.OpenRead(path))
+            {
+                var buf = new byte[48 * 1024];
+                long sent = 0;
+                int n;
+                while ((n = fs.Read(buf, 0, buf.Length)) > 0)
+                {
+                    if (!controlling || session != mine) { progress("Envio interrompido."); return; }
+                    Send("pedaco\n" + Convert.ToBase64String(buf, 0, n));
+                    sent += n;
+                    progress("Enviando " + (size == 0 ? 100 : sent * 100 / size) + "%");
+                    if (!WaitAck(mine)) { progress("Envio interrompido."); return; }
+                }
+            }
+            progress("Arquivo enviado.");
+        }
+        catch (Exception) { progress("Não consegui enviar o arquivo."); }
+        finally { sending = false; }
+    }
+
+    // Espera a confirmacao de cada pedaco; desiste se o atendimento acabar.
+    bool WaitAck(int mine)
+    {
+        while (controlling && session == mine)
+            if (downloadAck.WaitOne(500)) return true;
+        return false;
     }
 
     // Com o controle total liberado, abre ferramentas do Windows ja como administrador.

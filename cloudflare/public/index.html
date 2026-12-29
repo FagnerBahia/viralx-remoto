@@ -165,7 +165,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d'), keys = $('keys');
-let ws = null, password = '', received = null, pendingSenha = '', attended = false;
+let ws = null, password = '', received = null, pendingSenha = '', attended = false, incoming = null;
 const held = new Map();
 
 function send(type, ...args) {
@@ -251,6 +251,7 @@ function home(message = '') {
   held.clear();
   password = '';
   if (received) { received(false); received = null; }
+  incoming = null;
   if (document.fullscreenElement) document.exitFullscreen();
   $('session').hidden = true;
   $('home').hidden = false;
@@ -301,6 +302,8 @@ $('form').onsubmit = e => {
     else if (type === 'rcam') theirCamera(value);
     else if (type === 'rvoz') hear(value);
     else if (type === 'som') sysSound(value);
+    else if (type === 'baixar') startDownload(value);
+    else if (type === 'pedaco') downloadPart(value);
     else if (type === 'aviso') $('notice').textContent = value;
     else if (type === 'recebido' && received) received(true);
   };
@@ -629,6 +632,35 @@ $('file').onchange = async () => {
   received = null;
   keys.focus();
 };
+
+/* ---- receber arquivo do computador atendido ---- */
+function finishDownload() {
+  const url = URL.createObjectURL(new Blob(incoming.parts)), a = document.createElement('a');
+  a.href = url;
+  a.download = incoming.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $('status').textContent = 'Arquivo recebido: ' + incoming.name + ' (veja os Downloads).';
+  incoming = null;
+}
+function startDownload(head) {
+  const sp = head.indexOf(' '), size = parseInt(head.slice(0, sp), 10), name = (head.slice(sp + 1) || 'arquivo').slice(0, 180);
+  send('okparte'); // confirma e pede o primeiro pedaço
+  if (!(size >= 0) || size > 200 * 1024 * 1024) { incoming = null; return; }
+  incoming = { name, size, got: 0, parts: [] };
+  $('status').textContent = 'Recebendo ' + name + '…';
+  if (size === 0) finishDownload();
+}
+function downloadPart(b64) {
+  if (!incoming) { send('okparte'); return; }
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  incoming.parts.push(bytes);
+  incoming.got += bytes.length;
+  if (incoming.got >= incoming.size) finishDownload();
+  else { $('status').textContent = 'Recebendo ' + Math.round(incoming.got / incoming.size * 100) + '%'; send('okparte'); }
+}
 
 fromApp();
 

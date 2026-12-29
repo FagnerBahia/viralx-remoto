@@ -10,6 +10,7 @@ class PresenceWindow : Form
 {
     readonly PictureBox picture = new PictureBox();
     readonly CheckBox see, hear, soundShare;
+    Label fileStatus;
 
     [DllImport("user32.dll")] static extern IntPtr GetMessageExtraInfo();
 
@@ -36,7 +37,9 @@ class PresenceWindow : Form
         log.AppendText((log.TextLength > 0 ? "\r\n" : "") + who + ": " + text.Replace("\n", " "));
     }
 
-    public PresenceWindow(Action<string> send, MethodInvoker share, MethodInvoker elevate, MethodInvoker sound)
+    public void FileStatus(string text) { fileStatus.Text = text; }
+
+    public PresenceWindow(Action<string> send, MethodInvoker share, MethodInvoker elevate, MethodInvoker sound, MethodInvoker sendFile)
     {
         Text = "Atendimento · Viral X";
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
@@ -44,7 +47,7 @@ class PresenceWindow : Form
         ShowInTaskbar = false;
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
-        Theme.Window(this, 248, 576);
+        Theme.Window(this, 248, 636);
         picture.SetBounds(4, 4, 240, 180);
         picture.BackColor = Theme.Panel;
         picture.SizeMode = PictureBoxSizeMode.Zoom;
@@ -98,6 +101,12 @@ class PresenceWindow : Form
         var full = Theme.Button(MainForm.IsAdmin ? "Controle total liberado" : "Liberar controle total", Theme.Panel, Theme.Gold, 8, 534, 232, 32);
         full.Click += delegate { if (GetMessageExtraInfo() != Input.Mark) elevate(); };
         Controls.Add(full);
+        var fileButton = Theme.Button("Enviar arquivo", Theme.Panel, Theme.Teal, 8, 572, 232, 32);
+        // So a pessoa na maquina pode enviar: um clique injetado pelo controle nao vale.
+        fileButton.Click += delegate { if (GetMessageExtraInfo() != Input.Mark) sendFile(); };
+        Controls.Add(fileButton);
+        fileStatus = Theme.Label("", 8.5f, Theme.Muted, 8, 606, 232, 22, false);
+        Controls.Add(fileStatus);
         Rectangle area = Screen.PrimaryScreen.WorkingArea;
         Location = new Point(area.Right - Width - 12, area.Bottom - Height - 12);
     }
