@@ -11,6 +11,7 @@ class PresenceWindow : Form
     readonly PictureBox picture = new PictureBox();
     readonly CheckBox see, hear, soundShare;
     Label fileStatus;
+    MiniPresence mini;
 
     [DllImport("user32.dll")] static extern IntPtr GetMessageExtraInfo();
 
@@ -39,7 +40,7 @@ class PresenceWindow : Form
 
     public void FileStatus(string text) { fileStatus.Text = text; }
 
-    public PresenceWindow(Action<string> send, MethodInvoker share, MethodInvoker elevate, MethodInvoker sound, MethodInvoker sendFile)
+    public PresenceWindow(Action<string> send, MethodInvoker share, MethodInvoker elevate, MethodInvoker sound, MethodInvoker sendFile, MethodInvoker end, Action<bool> showBanner)
     {
         Text = "Atendimento · Viral X";
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
@@ -47,7 +48,7 @@ class PresenceWindow : Form
         ShowInTaskbar = false;
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
-        Theme.Window(this, 248, 636);
+        Theme.Window(this, 248, 712);
         picture.SetBounds(4, 4, 240, 180);
         picture.BackColor = Theme.Panel;
         picture.SizeMode = PictureBoxSizeMode.Zoom;
@@ -107,8 +108,40 @@ class PresenceWindow : Form
         Controls.Add(fileButton);
         fileStatus = Theme.Label("", 8.5f, Theme.Muted, 8, 606, 232, 22, false);
         Controls.Add(fileStatus);
+
+        // Minimizar: recolhe a janela para uma barrinha no canto; "Abrir" traz de volta.
+        var minimize = Theme.Button("Minimizar", Theme.Panel, Theme.Gold, 8, 632, 112, 30);
+        minimize.Click += delegate { if (GetMessageExtraInfo() != Input.Mark) Minimize(); };
+        Controls.Add(minimize);
+        var endButton = Theme.Button("Encerrar", Color.FromArgb(220, 80, 60), Color.White, 128, 632, 112, 30);
+        endButton.Click += delegate { if (GetMessageExtraInfo() != Input.Mark) end(); };
+        Controls.Add(endButton);
+
+        // A propria pessoa pode esconder ou mostrar o aviso "sendo controlado" na tela.
+        var hideBanner = Choice("Esconder o aviso na tela", 668);
+        hideBanner.CheckedChanged += delegate { showBanner(!hideBanner.Checked); };
+
         Rectangle area = Screen.PrimaryScreen.WorkingArea;
         Location = new Point(area.Right - Width - 12, area.Bottom - Height - 12);
+    }
+
+    void Minimize()
+    {
+        if (mini == null) mini = new MiniPresence(delegate { Restore(); });
+        Hide();
+        mini.Show();
+    }
+
+    void Restore()
+    {
+        if (mini != null) mini.Hide();
+        Show();
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        if (mini != null) { mini.Close(); mini = null; }
+        base.OnFormClosed(e);
     }
 
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -144,6 +177,28 @@ class PresenceWindow : Form
         picture.Image = null;
         if (old != null) old.Dispose();
     }
+}
+
+// Barrinha pequena no canto quando o atendimento esta minimizado.
+class MiniPresence : Form
+{
+    public MiniPresence(MethodInvoker restore)
+    {
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        TopMost = true;
+        StartPosition = FormStartPosition.Manual;
+        Theme.Window(this, 210, 40);
+        BackColor = Theme.Panel;
+        Rectangle area = Screen.PrimaryScreen.WorkingArea;
+        Location = new Point(area.Right - Width - 12, area.Bottom - Height - 12);
+        Controls.Add(Theme.Label("Atendimento Viral X", 9f, Theme.Gold, 10, 10, 128, 22, false));
+        var open = Theme.Button("Abrir", Theme.Gold, Theme.Bg, 142, 6, 60, 28);
+        open.Click += delegate { restore(); };
+        Controls.Add(open);
+    }
+
+    protected override bool ShowWithoutActivation { get { return true; } }
 }
 
 // Toca a voz recebida (PCM 16 kHz, mono, 16 bits).

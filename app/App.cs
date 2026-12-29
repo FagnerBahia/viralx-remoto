@@ -472,7 +472,7 @@ class MainForm : Form
     void Presence()
     {
         if (presence != null) return;
-        presence = new PresenceWindow(link.Chat, ShareMedia, Elevate, UpdateSound, SendFileFromHost);
+        presence = new PresenceWindow(link.Chat, ShareMedia, Elevate, UpdateSound, SendFileFromHost, link.EndSession, ShowBanner);
         presence.Show();
     }
 
