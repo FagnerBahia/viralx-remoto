@@ -39,8 +39,12 @@
   #msg { color: var(--gold); min-height: 1.5em; margin-top: 12px; font-size: 14px; }
   .card p.small { color: var(--muted); font-size: 14px; }
   #recent { list-style: none; }
-  #recent button { width: 100%; display: flex; justify-content: space-between; background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 2px; font-weight: 700; }
+  #recent li { display: flex; align-items: center; border-top: 1px solid var(--line); }
+  #recent li > button:first-child { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border: 0; padding: 11px 2px; font-weight: 700; }
+  #recent .rid { color: var(--text); }
   #recent span { color: var(--muted); font-weight: 400; font-size: 13px; }
+  #recent .forget { background: none; border: 0; color: var(--muted); padding: 6px 8px; font-size: 14px; }
+  #recent .forget:hover { color: #ffb4a8; }
   .stack { display: grid; gap: 20px; }
 
   #session { height: 100%; display: flex; flex-direction: column; background: #000; }
@@ -94,6 +98,7 @@
         <label class="check"><input id="showcam" type="checkbox"> Mostrar minha câmera (opcional)</label>
         <label class="check"><input id="showmic" type="checkbox"> Falar pelo microfone (opcional)</label>
         <label class="check"><input id="remember" type="checkbox"> Lembrar minha chave neste computador</label>
+        <label class="check"><input id="savepw" type="checkbox"> Salvar a senha deste computador (entrar com 1 clique)</label>
         <button class="primary" id="go">Conectar</button>
         <p id="msg" role="status"></p>
       </form>
@@ -104,8 +109,9 @@
           <button class="second" id="copy" type="button">Copiar link de download</button>
         </section>
         <section class="card" id="history">
-          <h2>Acessos recentes</h2>
+          <h2>Computadores salvos</h2>
           <ul id="recent"></ul>
+          <p class="small" style="margin-top:12px">Os que você salvou a senha abrem com 1 clique. As senhas ficam só neste navegador.</p>
         </section>
       </div>
     </div>
@@ -159,7 +165,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d'), keys = $('keys');
-let ws = null, password = '', received = null;
+let ws = null, password = '', received = null, pendingSenha = '', attended = false;
 const held = new Map();
 
 function send(type, ...args) {
@@ -169,22 +175,41 @@ function send(type, ...args) {
 const grouped = id => id.replace(/(\d{3})(?=\d)/g, '$1 ');
 $('id').oninput = e => { e.target.value = grouped(e.target.value.replace(/\D/g, '').slice(0, 9)); };
 
-/* ---- recentes (guarda só o ID e a data) ---- */
+/* ---- computadores salvos (ID, data e, se você salvar, a senha fixa) ---- */
 function recent() { try { return JSON.parse(localStorage.getItem('recentes')) || []; } catch { return []; } }
-function remember(id) {
-  localStorage.setItem('recentes', JSON.stringify([{ id, at: Date.now() }, ...recent().filter(r => r.id !== id)].slice(0, 6)));
+function saveList(list) { localStorage.setItem('recentes', JSON.stringify(list.slice(0, 8))); }
+function remember(id, senha) {
+  const list = recent(), prev = list.find(r => r.id === id) || {};
+  const entry = { id, at: Date.now() };
+  const keep = senha !== undefined ? senha : prev.senha; // sem o argumento, mantém a senha que já estava
+  if (keep) entry.senha = keep;
+  saveList([entry, ...list.filter(r => r.id !== id)]);
+}
+function forget(id) { saveList(recent().filter(r => r.id !== id)); drawRecent(); }
+function quickConnect(r) {
+  $('id').value = grouped(String(r.id));
+  $('password').value = r.senha;
+  if (!$('key').value) { $('msg').textContent = 'Digite a sua chave do painel e clique em Conectar.'; $('key').focus(); return; }
+  $('form').requestSubmit();
 }
 function drawRecent() {
   const list = recent();
   $('history').hidden = !list.length;
   $('recent').replaceChildren(...list.map(r => {
-    const li = document.createElement('li'), b = document.createElement('button'), when = document.createElement('span');
+    const li = document.createElement('li'), b = document.createElement('button'), id = document.createElement('span'), tag = document.createElement('span');
     b.type = 'button';
-    b.textContent = grouped(String(r.id));
-    when.textContent = new Date(r.at).toLocaleDateString('pt-BR');
-    b.append(when);
-    b.onclick = () => { $('id').value = grouped(String(r.id)); $('password').focus(); };
-    li.append(b);
+    id.className = 'rid';
+    id.textContent = grouped(String(r.id));
+    tag.textContent = r.senha ? '1 clique' : new Date(r.at).toLocaleDateString('pt-BR');
+    b.append(id, tag);
+    b.onclick = () => r.senha ? quickConnect(r) : ($('id').value = grouped(String(r.id)), $('password').focus());
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'forget';
+    x.textContent = '✕';
+    x.title = 'Esquecer este computador';
+    x.onclick = e => { e.stopPropagation(); forget(r.id); };
+    li.append(b, x);
     return li;
   }));
 }
@@ -201,6 +226,8 @@ $('copy').onclick = async () => {
 const saved = localStorage.getItem('chave');
 if (saved) { $('key').value = saved; $('remember').checked = true; }
 $('remember').onchange = () => { if (!$('remember').checked) localStorage.removeItem('chave'); };
+if (localStorage.getItem('salvarsenha') === '1') $('savepw').checked = true;
+$('savepw').onchange = () => localStorage.setItem('salvarsenha', $('savepw').checked ? '1' : '');
 
 function fromApp() {
   const data = new URLSearchParams(location.hash.slice(1));
@@ -237,6 +264,8 @@ $('form').onsubmit = e => {
   const id = $('id').value.replace(/\D/g, '');
   if (id.length !== 9) { $('msg').textContent = 'O ID tem 9 números.'; return; }
   password = $('password').value;
+  pendingSenha = password;
+  attended = false;
   $('password').value = '';
   $('go').disabled = true;
   $('msg').textContent = 'Conectando…';
@@ -254,12 +283,17 @@ $('form').onsubmit = e => {
     const cut = ev.data.indexOf('\n');
     const type = cut < 0 ? ev.data : ev.data.slice(0, cut), value = ev.data.slice(cut + 1);
     if (type === 'pronto') { send('auth', password); password = ''; }
-    else if (type === 'aguarde') { $('msg').textContent = 'Aguardando a pessoa clicar em Permitir…'; present(); }
+    else if (type === 'aguarde') { attended = true; $('msg').textContent = 'Aguardando a pessoa clicar em Permitir…'; present(); }
     else if (type === 'ok') {
       // so guarda a chave depois que o servidor a aceitou
       if ($('remember').checked) localStorage.setItem('chave', $('key').value);
+      // So salva a senha quando entrou sem ninguem clicar em Permitir (senha fixa): a senha desta vez muda e nao serviria.
+      if (!attended && $('savepw').checked && pendingSenha) remember(id, pendingSenha);
+      else remember(id);
       start(id, +value);
       present();
+      if ($('savepw').checked && attended) $('notice').textContent = 'Não salvei a senha: este computador ainda pede "Permitir". Crie uma senha fixa nele para entrar com 1 clique.';
+      pendingSenha = '';
     }
     else if (type === 'erro' || type === 'fim') home(value);
     else if (type === 'admin') adminMode(value === '1');
@@ -274,7 +308,6 @@ $('form').onsubmit = e => {
 };
 
 function start(id, screens) {
-  remember(id);
   $('home').hidden = true;
   $('session').hidden = false;
   $('who').textContent = grouped(id);
