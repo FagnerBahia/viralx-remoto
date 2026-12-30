@@ -62,7 +62,9 @@
   nav button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
   canvas { max-width: 100%; max-height: 100%; cursor: default; touch-action: none; }
   main { gap: 0; }
-  #stage { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+  #stage { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+  #stage.drop { outline: 3px dashed var(--gold, #d8a33b); outline-offset: -8px; }
+  #stage.drop::after { content: 'Solte para enviar o arquivo'; position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.72); color: #fff; padding: 8px 16px; border-radius: 10px; font-size: 14px; pointer-events: none; }
   aside { width: 270px; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel); border-left: 1px solid var(--line); font-size: 13px; }
   aside img, aside video { width: 100%; background: var(--bg); border-radius: 10px; }
   aside img { aspect-ratio: 4 / 3; object-fit: contain; }
@@ -608,30 +610,58 @@ $('chatform').onsubmit = e => {
 };
 
 /* ---- arquivos ---- */
-$('filebtn').onclick = () => $('file').click();
-$('file').onchange = async () => {
-  const file = $('file').files[0];
-  $('file').value = '';
-  if (!file) return;
-  if (received) { $('status').textContent = 'Aguarde o envio atual terminar.'; return; }
-  if (file.size > 200 * 1024 * 1024) { $('status').textContent = 'Arquivo maior que 200 MB.'; return; }
+async function sendFile(file) {
+  if (!file) return true;
+  if (received) { $('status').textContent = 'Aguarde o envio atual terminar.'; return false; }
+  if (file.size > 200 * 1024 * 1024) { $('status').textContent = 'Arquivo "' + file.name + '" maior que 200 MB.'; return true; }
   const confirmed = () => new Promise(resolve => received = resolve);
   let answer = confirmed();
   send('arquivo', file.size, file.name);
   const step = 48 * 1024;
   for (let at = 0; at < file.size; at += step) {
-    if (!await answer) return;
+    if (!await answer) { received = null; return false; }
     const bytes = new Uint8Array(await file.slice(at, at + step).arrayBuffer());
     let binary = '';
     for (const b of bytes) binary += String.fromCharCode(b);
     answer = confirmed();
     send('parte', btoa(binary));
-    $('status').textContent = 'Enviando ' + Math.round(Math.min(100, (at + step) / file.size * 100)) + '%';
+    $('status').textContent = 'Enviando ' + file.name + ' ' + Math.round(Math.min(100, (at + step) / file.size * 100)) + '%';
   }
-  if (await answer) $('status').textContent = 'Arquivo enviado (pasta "Recebidos Viral X" na área de trabalho).';
+  const ok = await answer;
+  if (ok) $('status').textContent = 'Arquivo enviado: ' + file.name + ' (pasta "Recebidos Viral X" na área de trabalho).';
   received = null;
+  return ok;
+}
+
+async function sendFiles(list) {
+  if (!ws || ws.readyState !== 1) { $('status').textContent = 'Conecte um computador primeiro.'; return; }
+  for (const file of list) {
+    const ok = await sendFile(file);
+    if (!ok) break; // envio travado ou outro em andamento
+  }
   keys.focus();
-};
+}
+
+$('filebtn').onclick = () => $('file').click();
+$('file').onchange = () => { const list = Array.from($('file').files); $('file').value = ''; sendFiles(list); };
+
+/* Arrastar um arquivo do computador e soltar na tela envia para o outro PC. */
+const stage = $('stage');
+['dragenter', 'dragover'].forEach(ev => stage.addEventListener(ev, e => {
+  if (!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'))) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  stage.classList.add('drop');
+}));
+['dragleave', 'dragend'].forEach(ev => stage.addEventListener(ev, () => stage.classList.remove('drop')));
+stage.addEventListener('drop', e => {
+  e.preventDefault();
+  stage.classList.remove('drop');
+  const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+  if (files.length) sendFiles(files);
+});
+/* Soltar fora da tela não deve abrir o arquivo no navegador. */
+['dragover', 'drop'].forEach(ev => window.addEventListener(ev, e => { if (e.target !== stage && !stage.contains(e.target)) e.preventDefault(); }));
 
 /* ---- receber arquivo do computador atendido ---- */
 function finishDownload() {
