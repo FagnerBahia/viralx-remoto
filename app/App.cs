@@ -509,7 +509,7 @@ class MainForm : Form
     }
 
     // A pessoa na maquina escolhe um arquivo para enviar a quem esta atendendo (o painel baixa).
-    void SendFileFromHost()
+    public void SendFileFromHost()
     {
         using (var d = new OpenFileDialog())
         {
@@ -898,6 +898,8 @@ class Link
             case "arquivo": StartFile(arg); break;
             case "parte": FilePart(Convert.FromBase64String(arg)); break;
             case "okparte": downloadAck.Set(); break;
+            // O painel pediu um arquivo: abre a janela de escolher aqui; so vai o que for escolhido.
+            case "pegar": form.Ui(delegate { if (controlling) form.SendFileFromHost(); }); break;
             case "somligar": form.Ui(delegate { if (controlling) form.SoundRequested(true); }); break;
             case "somdesligar": form.Ui(delegate { form.SoundRequested(false); }); break;
         }

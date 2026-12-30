@@ -140,6 +140,7 @@
     <button data-combo="17 16 27">Gerenciador de tarefas</button>
     <button id="send">Enviar texto</button>
     <button id="filebtn">Enviar arquivo</button>
+    <button id="getbtn">Pegar arquivo do outro PC</button>
     <input id="file" type="file" hidden>
     <button id="cam" aria-pressed="false">Câmera</button>
     <button id="mic" aria-pressed="false">Microfone</button>
@@ -644,6 +645,14 @@ async function sendFiles(list) {
 
 $('filebtn').onclick = () => $('file').click();
 $('file').onchange = () => { const list = Array.from($('file').files); $('file').value = ''; sendFiles(list); };
+
+/* Pedir um arquivo do outro PC: abre lá a janela de escolher; o que for escolhido baixa aqui. */
+$('getbtn').onclick = () => {
+  if (!ws || ws.readyState !== 1) { $('status').textContent = 'Conecte um computador primeiro.'; return; }
+  send('pegar');
+  $('status').textContent = 'Pedi um arquivo. Escolha o arquivo na janela que abriu no outro computador.';
+  keys.focus();
+};
 
 /* Arrastar um arquivo do computador e soltar na tela envia para o outro PC. */
 const stage = $('stage');
